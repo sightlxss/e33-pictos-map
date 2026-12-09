@@ -161,7 +161,6 @@
   .tag.rec { color: var(--gold); }
   .tag.have { color: #8fd18a; }
   .tag.eq { color: var(--cyan); }
-  .tag.dlc { color: var(--violet); }
   .card .wbig { height: 90px; border-radius: 8px; background: linear-gradient(#efe6d6, #c9bba3); display: flex;
     align-items: center; justify-content: center; margin: 6px 0 4px; }
   .card .wbig img { max-width: 92%; max-height: 88%; }
@@ -195,14 +194,6 @@
         <button data-ch="Маэль">Маэль</button>
         <button data-ch="Сиэль">Сиэль</button>
         <button data-ch="Версо">Версо</button>
-      </div>
-      <div class="row" id="wrow" hidden>
-        <select id="wfilter">
-          <option value="">Все оружие</option>
-          <option value="rec">Только то, что советует видео</option>
-          <option value="have">Есть у меня</option>
-          <option value="miss">Еще нет</option>
-        </select>
       </div>
       <div class="row" id="prow">
         <select id="level" title="Оценка из видео">
@@ -245,7 +236,7 @@
       Источники: где найти и картинки боссов - <a href="https://lastboss.ru/clair-obscur-expedition-33/piktosyi" target="_blank" rel="noopener">lastboss.ru</a>,
       карта и координаты - <a href="https://clairobscur.fandom.com/wiki/Map:The_Continent" target="_blank" rel="noopener">Clair Obscur Wiki</a> (CC BY-SA),
       оценки пиктосов - <a href="https://www.youtube.com/watch?v=q3sJpo6P1vU" target="_blank" rel="noopener">видео</a>;
-      оружие - <a href="https://lastboss.ru/clair-obscur-expedition-33/oruzhie" target="_blank" rel="noopener">lastboss.ru</a>, иконки и оружие из дополнения - Clair Obscur Wiki.
+      оружие - <a href="https://lastboss.ru/clair-obscur-expedition-33/oruzhie" target="_blank" rel="noopener">lastboss.ru</a>, иконки оружия - Clair Obscur Wiki.
       Clair Obscur: Expedition 33 - Sandfall Interactive. Фанатская страница.
     </div>
   </aside>
@@ -285,7 +276,7 @@ const SAVE_CH = { Maelle: "Маэль", Sciel: "Сиэль", Verso: "Версо"
 let found = new Set(JSON.parse(localStorage.getItem(STORE) || "[]"));
 let wHave = new Set(JSON.parse(localStorage.getItem(WSTORE) || "[]"));
 let saved = JSON.parse(localStorage.getItem(SSTORE) || "null");
-let state = { mode: "pictos", ch: "", level: "", wf: "", q: "", hideFound: false, sel: null };
+let state = { mode: "pictos", ch: "", level: "", q: "", hideFound: false, sel: null };
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -454,11 +445,7 @@ function weaponState(w) {
 
 function wPasses(w) {
   if (state.ch && w.who !== state.ch) return false;
-  const st = weaponState(w);
-  if (state.wf === "rec" && !w.rec) return false;
-  if (state.wf === "have" && !st.have) return false;
-  if (state.wf === "miss" && st.have) return false;
-  if (state.hideFound && st.have) return false;
+  if (state.hideFound && weaponState(w).have) return false;
   if (state.q) {
     const q = state.q.toLowerCase().replace(/ё/g, "е");
     if (![w.ru, w.en, w.elem, ...w.where].join(" ").toLowerCase().replace(/ё/g, "е").includes(q)) return false;
@@ -474,17 +461,15 @@ function toggleWeapon(key, on) {
 
 function weaponTags(w, st) {
   return [
-    w.rec ? h("span", { class: "tag rec", title: w.rec }, "из видео") : null,
     st.eq ? h("span", { class: "tag eq" }, "надето") : null,
     st.have ? h("span", { class: "tag have" }, st.lvl ? "есть, ур. " + st.lvl : "есть") : null,
-    w.ru ? null : h("span", { class: "tag dlc", title: "Нет на lastboss, сведения с английской вики" }, "дополнение"),
   ];
 }
 
 function renderWeaponList(list) {
   const order = { "Маэль": 0, "Сиэль": 1, "Версо": 2 };
   const items = D.weapons.filter(wPasses).sort((a, b) =>
-    order[a.who] - order[b.who] || (!!b.rec - !!a.rec) || (!!b.ru - !!a.ru) || b.power - a.power);
+    order[a.who] - order[b.who] || b.power - a.power);
   if (!items.length) { list.append(h("div", { class: "empty" }, "Ничего не нашлось.")); return; }
   for (const w of items) {
     const st = weaponState(w), key = w.ids[0];
@@ -715,7 +700,6 @@ document.getElementById("tabs").onclick = e => {
 };
 document.querySelector('#tabs button[data-ch=""]').classList.add("on");
 document.getElementById("level").onchange = e => { state.level = e.target.value; render(); };
-document.getElementById("wfilter").onchange = e => { state.wf = e.target.value; render(); };
 document.getElementById("mode").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   state.mode = b.dataset.mode;
@@ -723,7 +707,6 @@ document.getElementById("mode").onclick = e => {
   for (const x of document.querySelectorAll("#mode button")) x.classList.toggle("on", x === b);
   const w = state.mode === "weapons";
   document.getElementById("prow").hidden = w;
-  document.getElementById("wrow").hidden = !w;
   document.getElementById("hideLbl").lastChild.textContent = w ? " скрыть имеющееся" : " скрыть найденные";
   document.querySelector(".legend").hidden = w;
   document.getElementById("q").placeholder = w ? "Поиск: оружие, место, стихия" : "Поиск: пиктос, зона, босс";
