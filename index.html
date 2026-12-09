@@ -138,7 +138,34 @@
   .lightbox img { max-width: 92vw; max-height: 86vh; border-radius: 8px; }
   .lightbox div { position: absolute; bottom: 4vh; color: var(--text); }
 
-  .mode button { padding: 7px 0; font-weight: 600; }
+  .mode button { padding: 7px 0; font-weight: 600; font-size: 13px; }
+  .stage { padding: 12px 16px 4px; color: var(--gold); font: 600 15px Georgia, serif; border-top: 1px solid var(--line); }
+  .stage:first-child { border-top: 0; }
+  .step { padding: 6px 16px 8px; border-left: 3px solid transparent; }
+  .step.sel { background: var(--panel2); border-left-color: var(--gold); }
+  .step.done .sh { color: var(--dim); }
+  .sh { display: flex; gap: 8px; align-items: baseline; cursor: pointer; font-weight: 600; }
+  .sh:hover { color: var(--gold); }
+  .sh .num { min-width: 24px; height: 20px; border-radius: 10px; border: 2px solid var(--gold); color: var(--gold);
+    font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .step.done .num { border-color: var(--dim); color: var(--dim); }
+  .snote { color: var(--muted); font-size: 12px; margin: 2px 0 4px 32px; }
+  .ri { display: grid; grid-template-columns: 18px 1fr; gap: 0 6px; margin-left: 32px; padding: 2px 0; font-size: 13px; align-items: baseline; }
+  .ri input { margin: 0; accent-color: var(--gold); cursor: pointer; }
+  .ri .rn { cursor: pointer; }
+  .ri .rn:hover { color: var(--gold); }
+  .ri.found .rn { text-decoration: line-through; color: var(--dim); }
+  .ri .rl { color: var(--muted); font-size: 12px; }
+  .ralt { margin-left: 32px; color: var(--muted); font-size: 12px; }
+  #routeLine { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  .bsec { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .bsec h2 { margin: 0 0 6px; font: 600 16px Georgia, serif; color: var(--gold); }
+  .bsec h3 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .bsec .bl { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bsec .bl span.pn { cursor: pointer; padding: 1px 7px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); font-size: 12px; }
+  .bsec .bl span.pn:hover { border-color: var(--gold); }
+  .bsec .sum { color: var(--muted); font-size: 12px; }
+  .bsec .ok { color: #8fd18a; }
   .saverow { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
   .saverow button { padding: 5px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; white-space: nowrap; }
   .saverow button:hover { border-color: var(--cyan); }
@@ -171,7 +198,8 @@
 
   @media (max-width: 900px) {
     .app { grid-template-columns: 1fr; grid-template-rows: 45vh 55vh; }
-    aside { order: 2; }
+    aside { order: 2; overflow-y: auto; }
+    .list { flex: none; overflow: visible; }
     .card { width: auto; left: 10px; right: 10px; }
   }
 </style>
@@ -188,6 +216,8 @@
       <div class="tabs mode" id="mode">
         <button data-mode="pictos" class="on">Пиктосы</button>
         <button data-mode="weapons">Оружие</button>
+        <button data-mode="route">Маршрут</button>
+        <button data-mode="build">Мой билд</button>
       </div>
       <div class="tabs" id="tabs">
         <button data-ch="">Все</button>
@@ -203,7 +233,7 @@
           <option value="must want grad">Обязательные, желательные и для Гамаша</option>
         </select>
       </div>
-      <div class="row">
+      <div class="row" id="qrow">
         <input type="search" id="q" placeholder="Поиск: пиктос, зона, босс">
         <label class="chk" id="hideLbl"><input type="checkbox" id="hideFound"> скрыть найденные</label>
       </div>
@@ -242,7 +272,7 @@
   </aside>
 
   <main id="map">
-    <div id="world"><img id="mapimg" src="img/map.webp" alt="Карта Континента" width="4268" height="5120"></div>
+    <div id="world"><img id="mapimg" src="img/map.webp" alt="Карта Континента" width="4268" height="5120"><svg id="routeLine" width="4268" height="5120"></svg></div>
     <div id="overlay"></div>
     <div class="legend">
       <div><b></b>зона: в ней или у ее торговцев есть пиктосы</div>
@@ -335,6 +365,11 @@ function toggleFound(name, on) {
 }
 
 function renderProgress() {
+  if (state.mode === "build") {
+    document.getElementById("progress").textContent = saved && saved.b ? "Что надето по сейву и чем отличается от билда" : "Нужен сейв";
+    document.getElementById("bar").style.width = "0";
+    return;
+  }
   if (state.mode === "weapons") {
     const ws = D.weapons.filter(w => !state.ch || w.who === state.ch);
     const n = ws.filter(w => weaponState(w).have).length;
@@ -354,6 +389,8 @@ function renderList() {
   const list = document.getElementById("list");
   list.replaceChildren();
   if (state.mode === "weapons") return renderWeaponList(list);
+  if (state.mode === "route") return renderRoute(list);
+  if (state.mode === "build") return renderBuild(list);
   const items = D.pictos.filter(passes);
   if (!items.length) { list.append(h("div", { class: "empty" }, "Ничего не нашлось.")); return; }
   for (const p of items) {
@@ -509,6 +546,102 @@ function renderWeaponCard(card, w) {
   card.append(h("label", { class: "chk" }, cb, "Есть" + (saved && st.have && !wHave.has(w.ids[0]) ? " (по сейву)" : "")));
 }
 
+// маршрут: точки по порядку с учетом фильтров
+function routeSteps() {
+  const out = [];
+  let n = 0;
+  D.route.forEach((st, si) => st.steps.forEach(s => {
+    n++;
+    const get = s.get.filter(g => passes(D.pictos.find(p => p.name === g.p)));
+    const alt = s.alt.filter(g => !found.has(g.p) && passes(D.pictos.find(p => p.name === g.p)));
+    const w = s.w ? D.weapons.find(x => x.ids[0] === s.w) : null;
+    const wShow = w && (!state.ch || w.who === state.ch) && !(state.hideFound && weaponState(w).have) && !state.level;
+    if (!get.length && !wShow && !alt.length) return;
+    const done = get.every(g => found.has(g.p)) && (!wShow || weaponState(w).have);
+    out.push({ ...s, n, si, get, alt, w: wShow ? w : null, done });
+  }));
+  return out;
+}
+
+function renderRoute(list) {
+  const steps = routeSteps();
+  if (!steps.length) { list.append(h("div", { class: "empty" }, "С этими фильтрами в маршруте ничего не осталось.")); return; }
+  let cur = -1;
+  for (const s of steps) {
+    if (s.si !== cur) {
+      cur = s.si;
+      list.append(h("div", { class: "stage" }, `Этап ${s.si + 1}. ${D.route[s.si].title}`));
+    }
+    const box = h("div", { class: "step" + (s.done ? " done" : "") + (state.sel === "zone:" + s.zone ? " sel" : "") });
+    box.append(h("div", { class: "sh", onclick: () => { state.sel = "zone:" + s.zone; render(); flyToZone(s.zone); } },
+      h("span", { class: "num" }, s.n), D.zones[s.zone].ru));
+    if (s.note) box.append(h("div", { class: "snote" }, s.note));
+    for (const g of s.get) {
+      const p = D.pictos.find(x => x.name === g.p);
+      const cb = h("input", { type: "checkbox", title: "Найден", onchange: e => toggleFound(p.name, e.target.checked) });
+      cb.checked = found.has(p.name);
+      box.append(h("div", { class: "ri" + (found.has(p.name) ? " found" : "") }, cb,
+        h("div", {}, h("span", { class: "rn", onclick: () => selectPicto(p.name, false) }, p.name), " ",
+          whoChips(p), h("div", { class: "rl" }, g.label))));
+    }
+    if (s.w) {
+      const st = weaponState(s.w);
+      const cb = h("input", { type: "checkbox", title: "Есть", onchange: e => toggleWeapon(s.w.ids[0], e.target.checked) });
+      cb.checked = st.have;
+      box.append(h("div", { class: "ri" + (st.have ? " found" : "") }, cb,
+        h("div", {}, h("span", { class: "rn", onclick: () => { state.sel = "w:" + s.w.ids[0]; render(); } }, "Оружие: " + s.w.ru), " ",
+          h("span", { class: "who v-must" }, s.w.who), h("div", { class: "rl" }, s.w.where[0] || ""))));
+    }
+    if (s.alt.length) box.append(h("div", { class: "ralt" }, "Если пропустил раньше, здесь же: " + s.alt.map(a => a.p).join(", ")));
+    list.append(box);
+  }
+}
+
+// мой билд: что надето по сейву против билда из гайда
+function renderBuild(list) {
+  if (!saved || !saved.b) {
+    list.append(h("div", { class: "empty" }, "Загрузи сейв кнопкой выше. Тут появится, что надето у Маэль, Сиэль и Версо, чего не хватает по билду и что лишнее."));
+    return;
+  }
+  const VORD = ["must", "want", "grad", "opt"];
+  for (const ch of (state.ch ? [state.ch] : CH)) {
+    const b = saved.b[ch];
+    if (!b) continue;
+    const act = new Set(b.lum.map(x => x.toLowerCase()));
+    const slots = b.slots.map(x => x.toLowerCase());
+    const build = D.pictos.filter(p => p.who[ch]);
+    const on = p => p.ids.some(i => act.has(i.toLowerCase()));
+    const buildIds = new Set(build.flatMap(p => p.ids.map(i => i.toLowerCase())));
+    const nm = i => D.pictoNames[i][0];
+    const chip = (text, name, title) => h("span", { class: "pn", title: title || "", onclick: name ? () => selectPicto(name, false) : null }, text);
+    const sec = h("div", { class: "bsec" }, h("h2", {}, ch));
+    const w = D.weapons.find(x => x.who === ch && x.ids.includes(b.w));
+    sec.append(h("div", {}, "Оружие: ", w ? h("span", { class: "ok" }, w.ru + ", как в видео") :
+      (b.w || "не найдено") + " - видео советует " + D.weapons.filter(x => x.who === ch).map(x => x.ru).join(" или ")));
+    sec.append(h("h3", {}, "В слотах пиктосов"), h("div", { class: "bl" }, slots.filter(i => D.pictoNames[i]).map(i => {
+      const p = D.pictos.find(x => x.ids.some(id => id.toLowerCase() === i));
+      return chip(nm(i), p && p.who[ch] ? p.name : null);
+    })));
+    const miss = build.filter(p => !on(p));
+    sec.append(h("h3", {}, `Не хватает по билду: ${miss.length}`));
+    if (!miss.length) sec.append(h("div", { class: "ok" }, "Все из билда надето."));
+    for (const v of VORD) {
+      const m = miss.filter(p => p.who[ch].v === v);
+      if (m.length) sec.append(h("div", { class: "bl" }, h("span", { class: "who v-" + v }, VNAME[v]),
+        m.map(p => chip(p.name + (found.has(p.name) ? "" : " (не найден)"), p.name, p.who[ch].note))));
+    }
+    const nn = build.filter(p => on(p) && p.who[ch].v === "no");
+    if (nn.length) sec.append(h("h3", {}, "Надето, но по видео не нужно"), h("div", { class: "bl" }, nn.map(p => chip(p.name, p.name, p.who[ch].note))));
+    const extra = [...act].filter(i => D.pictoNames[i] && !buildIds.has(i) && !slots.includes(i));
+    if (extra.length) sec.append(h("h3", {}, "Люмины сверх билда"),
+      h("div", { class: "bl" }, extra.map(i => chip(nm(i) + " (" + D.pictoNames[i][1] + ")", null, "очков люмины"))),
+      h("div", { class: "sum" }, "Вместе " + extra.reduce((a, i) => a + D.pictoNames[i][1], 0) + " очков люмины: их можно отдать под недостающее."));
+    const used = [...act].filter(i => D.pictoNames[i] && !slots.includes(i)).reduce((a, i) => a + D.pictoNames[i][1], 0);
+    sec.append(h("div", { class: "sum" }, `Люминами занято ${used} очков (пиктосы в слотах не в счет). Весь билд по гайду стоит ${build.reduce((a, p) => a + p.cost, 0)} очков.`));
+    list.append(sec);
+  }
+}
+
 // загрузка сейва: пиктосы отмечаются найденными, оружие - имеющимся
 function showSaveInfo() {
   const el = document.getElementById("saveInfo");
@@ -529,13 +662,17 @@ async function loadSave(file) {
     save();
     const w = {};
     for (const x of D.weapons) for (const id of x.ids) if (id in r.items) w[id] = r.levels[id] || 1;
-    const eq = {};
+    const eq = {}, bld = {};
+    const known = x => D.pictoNames[x.toLowerCase()];
     for (const [en, ru] of Object.entries(SAVE_CH)) {
-      const names = r.equip[en] || [];
-      const hit = D.weapons.find(x => x.who === ru && x.ids.some(id => names.includes(id)));
-      if (hit) eq[ru] = hit.ids.find(id => names.includes(id));
+      const e = r.equip[en];
+      if (!e) continue;
+      const hit = D.weapons.find(x => x.who === ru && x.ids.some(id => e.slots.includes(id)));
+      if (hit) eq[ru] = hit.ids.find(id => e.slots.includes(id));
+      const wid = e.slots.find(x => /^[A-Z][A-Za-z0-9_]+$/.test(x) && !known(x) && !/Property$|_\d+_[0-9A-F]{32}$|^None$|^NewEnumerator|^FEquipmentSlot$|^E_/.test(x));
+      bld[ru] = { w: eq[ru] || wid || "", slots: e.slots.filter(known), lum: e.passives.filter(known) };
     }
-    saved = { date: file.lastModified, p, w, eq };
+    saved = { date: file.lastModified, p, w, eq, b: bld };
     localStorage.setItem(SSTORE, JSON.stringify(saved));
     showSaveInfo();
     render();
@@ -671,6 +808,31 @@ function renderOverlay() {
       overlay.append(el);
     }
   }
+  const line = document.getElementById("routeLine");
+  line.replaceChildren();
+  if (state.mode === "route") {
+    const pts = [];
+    for (const s of routeSteps()) {
+      const z = D.zones[s.zone];
+      pts.push(z.x + "," + z.y);
+      const el = h("div", {
+        class: "pin" + (s.done ? " done" : "") + (state.sel === "zone:" + s.zone ? " hot" : ""),
+        onclick: e => { e.stopPropagation(); state.sel = "zone:" + s.zone; render(); }
+      }, h("span", {}, s.n), h("span", { class: "tip" }, s.n + ". " + z.ru));
+      el._x = z.x; el._y = z.y; el._key = s.zone;
+      overlay.append(el);
+    }
+    const ns = "http://www.w3.org/2000/svg";
+    const pl = document.createElementNS(ns, "polyline");
+    pl.setAttribute("points", pts.join(" "));
+    pl.setAttribute("fill", "none");
+    pl.setAttribute("stroke", "#e0b75a");
+    pl.setAttribute("stroke-width", "2.5");
+    pl.setAttribute("stroke-dasharray", "8 6");
+    pl.setAttribute("vector-effect", "non-scaling-stroke");
+    pl.setAttribute("opacity", ".8");
+    line.append(pl);
+  }
   for (const [key, entries] of Object.entries(state.mode === "pictos" ? zm : {})) {
     const z = D.zones[key];
     const left = new Set(entries.filter(e => !found.has(e.p.name)).map(e => e.p.name)).size;
@@ -706,9 +868,10 @@ document.getElementById("mode").onclick = e => {
   state.sel = null;
   for (const x of document.querySelectorAll("#mode button")) x.classList.toggle("on", x === b);
   const w = state.mode === "weapons";
-  document.getElementById("prow").hidden = w;
+  document.getElementById("prow").hidden = !(state.mode === "pictos" || state.mode === "route");
+  document.getElementById("qrow").hidden = state.mode === "build";
   document.getElementById("hideLbl").lastChild.textContent = w ? " скрыть имеющееся" : " скрыть найденные";
-  document.querySelector(".legend").hidden = w;
+  document.querySelector(".legend").hidden = state.mode !== "pictos";
   document.getElementById("q").placeholder = w ? "Поиск: оружие, место, стихия" : "Поиск: пиктос, зона, босс";
   render();
 };

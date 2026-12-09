@@ -57,12 +57,21 @@
       if (eq < 0 || eq > next) return;
       const who = s.slice(p, p + 200).match(/NameProperty\0[\s\S]*?[\x02-\x20]\0\0\0([A-Za-z]+)\0/);
       if (!who) return;
-      const names = new Set();
-      const re = /[\x02-\x60]\0\0\0([A-Za-z0-9_+\-]+)\0/g;
-      re.lastIndex = eq;
-      let m;
-      while ((m = re.exec(s)) && m.index < next) names.add(m[1]);
-      equip[who[1]] = [...names];
+      // в блоке персонажа подряд: надетые люмины, слоты (оружие и 3 пиктоса), очки характеристик
+      const lum = s.indexOf("EquippedPassiveEffects", p);
+      const attr = s.indexOf("AssignedAttributePoints", eq);
+      const names = (from, to) => {
+        const out = new Set();
+        const re = /[\x02-\x60]\0\0\0([A-Za-z0-9_+\-]+)\0/g;
+        re.lastIndex = from;
+        let m;
+        while ((m = re.exec(s)) && m.index < to) out.add(m[1]);
+        return [...out];
+      };
+      equip[who[1]] = {
+        slots: names(eq, attr > eq && attr < next ? attr : next),
+        passives: lum >= 0 && lum < eq ? names(lum, eq) : [],
+      };
     });
     return { items, levels, equip };
   }
