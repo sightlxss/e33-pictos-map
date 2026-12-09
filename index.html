@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Пиктосы Маэль, Сиэль и Версо - карта</title>
+<style>
+  :root {
+    --bg: #17111a;
+    --panel: #221824;
+    --panel2: #2c1f2f;
+    --line: #3d2c40;
+    --text: #e9dcc4;
+    --muted: #a8998f;
+    --gold: #e0b75a;
+    --cyan: #6fd3e8;
+    --violet: #b996ff;
+    --gray: #8c8291;
+    --dim: #5c5060;
+    --red: #e06a5a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 400px 1fr; height: 100vh; }
+
+  aside { display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; }
+  .head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  .head h1 { margin: 0 0 2px; font: 600 18px Georgia, serif; color: var(--gold); letter-spacing: .3px; }
+  .progress { color: var(--muted); font-size: 13px; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--gold); width: 0; transition: width .3s; }
+
+  .filters { padding: 10px 16px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { flex: 1; padding: 6px 0; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 6px; cursor: pointer; }
+  .tabs button.on { border-color: var(--gold); color: var(--gold); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row select, .row input[type=search] { flex: 1; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 8px; }
+  label.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; white-space: nowrap; }
+
+  details.video { margin: 0 16px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+  details.video summary { cursor: pointer; color: var(--gold); }
+  details.video ul { margin: 6px 0 4px; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  details.video li { margin: 3px 0; }
+  details.video a { color: var(--cyan); }
+
+  .list { overflow-y: auto; flex: 1; padding: 4px 0 20px; }
+  .item { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 8px; padding: 7px 16px;
+    cursor: pointer; border-left: 3px solid transparent; }
+  .item:hover { background: var(--panel2); }
+  .item.sel { background: var(--panel2); border-left-color: var(--gold); }
+  .item.found .nm { text-decoration: line-through; color: var(--dim); }
+  .item input { margin: 3px 0 0; accent-color: var(--gold); cursor: pointer; }
+  .nm { font-weight: 600; }
+  .cost { color: var(--cyan); font-weight: 700; }
+  .sub { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--muted); font-size: 12px; }
+  .empty { padding: 20px 16px; color: var(--muted); }
+  .credits { padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+  .credits a { color: var(--muted); }
+
+  .who { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 11px; font-weight: 600;
+    border: 1px solid currentColor; line-height: 17px; }
+  .v-must { color: var(--gold); }
+  .v-want { color: var(--cyan); }
+  .v-grad { color: var(--violet); }
+  .v-opt { color: var(--gray); }
+  .v-no { color: var(--dim); }
+
+  main { position: relative; overflow: hidden; background: #0d0a0e; cursor: grab; touch-action: none; }
+  main.drag { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  #world img { display: block; user-select: none; -webkit-user-drag: none; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .lbl { position: absolute; transform: translate(-50%, -50%); font-size: 11px; color: #f1e6d2;
+    text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; pointer-events: none; opacity: .75; }
+  .pin { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+    min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: 12px; background: #2b1d2e; color: var(--gold);
+    border: 2px solid var(--gold); box-shadow: 0 2px 6px #000a; transition: transform .1s; }
+  .pin:hover { transform: translate(-50%, -50%) scale(1.15); z-index: 5; }
+  .pin.exact { border-radius: 4px; transform: translate(-50%, -50%) rotate(45deg); min-width: 24px; width: 24px; height: 24px; padding: 0; }
+  .pin.exact span { transform: rotate(-45deg); }
+  .pin.exact:hover { transform: translate(-50%, -50%) rotate(45deg) scale(1.15); }
+  .pin.done { border-color: var(--dim); color: var(--dim); background: #1d151f; }
+  .pin.hot { border-color: var(--cyan); color: var(--cyan); z-index: 6; box-shadow: 0 0 0 4px #6fd3e855, 0 2px 6px #000a; }
+  .pin .tip { position: absolute; left: 50%; bottom: 120%; transform: translateX(-50%); background: #000c;
+    color: var(--text); padding: 2px 6px; border-radius: 4px; font-weight: 400; white-space: nowrap; display: none; }
+  .pin:hover .tip { display: block; }
+  .pin.exact .tip { transform: translateX(-50%) rotate(-45deg); }
+
+  .zoom { position: absolute; right: 14px; bottom: 14px; display: grid; gap: 4px; }
+  .zoom button { width: 34px; height: 34px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; cursor: pointer; font-size: 18px; }
+  .legend { position: absolute; left: 14px; bottom: 14px; background: #221824e6; border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--muted); display: grid; gap: 3px; }
+  .legend b { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--gold); border-radius: 7px; vertical-align: -3px; margin-right: 6px; }
+  .legend b.d { border-radius: 2px; transform: rotate(45deg) scale(.85); }
+
+  .card { position: absolute; top: 14px; right: 14px; width: 390px; max-height: calc(100% - 28px);
+    overflow-y: auto; background: #221824f5; border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 8px 30px #000a; padding: 14px 16px; cursor: default; display: none; }
+  .card.open { display: block; }
+  .card .x { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--muted);
+    font-size: 20px; cursor: pointer; }
+  .card h2 { margin: 0 24px 2px 0; font: 600 18px Georgia, serif; color: var(--gold); }
+  .card .en { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  .card h3 { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .card p { margin: 4px 0; }
+  .eff { background: var(--panel2); border-radius: 6px; padding: 8px 10px; }
+  .verd { display: grid; grid-template-columns: 60px auto 1fr; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+  .verd .n { color: var(--muted); font-size: 12px; }
+  .src { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px 8px;
+    border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
+  .src:hover { border-color: var(--cyan); }
+  .src .z { font-weight: 600; }
+  .src .l { color: var(--muted); font-size: 12px; }
+  .src img { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; cursor: zoom-in; }
+  .note { border-left: 3px solid var(--red); padding: 4px 8px; color: #f0d2c8; background: #e06a5a14; border-radius: 0 6px 6px 0; }
+  .card a { color: var(--cyan); }
+  .card label.chk { margin-top: 10px; color: var(--text); }
+  .zp { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .zp:last-child { border-bottom: 0; }
+  .zp .top { display: flex; gap: 8px; align-items: baseline; }
+  .zp .nm { cursor: pointer; }
+  .zp .nm:hover { color: var(--gold); }
+  .zp.found .nm { text-decoration: line-through; color: var(--dim); }
+  .zp .l { color: var(--muted); font-size: 12px; }
+  .zp img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 6px; margin-top: 6px; cursor: zoom-in; }
+
+  .lightbox { position: fixed; inset: 0; background: #000d; display: none; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 92vw; max-height: 86vh; border-radius: 8px; }
+  .lightbox div { position: absolute; bottom: 4vh; color: var(--text); }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 45vh 55vh; }
+    aside { order: 2; }
+    .card { width: auto; left: 10px; right: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="head">
+      <h1>Пиктосы: Маэль, Сиэль, Версо</h1>
+      <div class="progress" id="progress"></div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <div class="filters">
+      <div class="tabs" id="tabs">
+        <button data-ch="">Все</button>
+        <button data-ch="Маэль">Маэль</button>
+        <button data-ch="Сиэль">Сиэль</button>
+        <button data-ch="Версо">Версо</button>
+      </div>
+      <div class="row">
+        <select id="level" title="Оценка из видео">
+          <option value="">Все пиктосы</option>
+          <option value="must">Только обязательные</option>
+          <option value="must want">Обязательные и желательные</option>
+          <option value="must want grad">Обязательные, желательные и для Гамаша</option>
+        </select>
+      </div>
+      <div class="row">
+        <input type="search" id="q" placeholder="Поиск: пиктос, зона, босс">
+        <label class="chk"><input type="checkbox" id="hideFound"> скрыть найденные</label>
+      </div>
+    </div>
+    <details class="video">
+      <summary>Коротко из видео</summary>
+      <ul>
+        <li>Маэль: оружие Миларум, лучше 33 уровня (материал дает Клеа). Качать удачу, выносливость и силу. Пиктосы подбирать на скорость, шанс крита держать от 50%.</li>
+        <li>Версо: оружие Серес, дает Маэль +100% урона. Хватит 4 уровня, лучше 20. Мощь на Маэль не нужна: с Сересом она не складывается.</li>
+        <li>Сиэль: оружие любое, лучшее - Литисон (акт 3).</li>
+        <li>Если не собрали все "заряжающие" пиктосы, бейте Стендалем вместо Гамаша. Тогда пиктосы с пометкой "для Гамаша" не нужны.</li>
+        <li>Люмину фармить в Старом Люмьере на Хрома-танцовщице: не трогать ее саму и бить фантомов, за каждого 5 люмины.</li>
+        <li>Пиктос достаточно найти один раз: после четырех боев он открывается как люмина и ставится любому персонажу.</li>
+        <li><a href="https://www.youtube.com/watch?v=q3sJpo6P1vU&t=1325s" target="_blank" rel="noopener">Видео, разбор пиктосов с 22:05</a></li>
+      </ul>
+    </details>
+    <div class="list" id="list"></div>
+    <div class="credits">
+      Источники: где найти и картинки боссов - <a href="https://lastboss.ru/clair-obscur-expedition-33/piktosyi" target="_blank" rel="noopener">lastboss.ru</a>,
+      карта и координаты - <a href="https://clairobscur.fandom.com/wiki/Map:The_Continent" target="_blank" rel="noopener">Clair Obscur Wiki</a> (CC BY-SA),
+      оценки пиктосов - <a href="https://www.youtube.com/watch?v=q3sJpo6P1vU" target="_blank" rel="noopener">видео</a>.
+      Clair Obscur: Expedition 33 - Sandfall Interactive. Фанатская страница.
+    </div>
+  </aside>
+
+  <main id="map">
+    <div id="world"><img id="mapimg" src="img/map.webp" alt="Карта Континента" width="4268" height="5120"></div>
+    <div id="overlay"></div>
+    <div class="legend">
+      <div><b></b>зона: в ней или у ее торговцев есть пиктосы</div>
+      <div><b class="d"></b>точное место на Континенте</div>
+      <div>цифра - сколько еще не найдено</div>
+      <label class="chk"><input type="checkbox" id="showLabels" checked> подписи всех зон</label>
+    </div>
+    <div class="zoom">
+      <button id="zin" title="Приблизить">+</button>
+      <button id="zout" title="Отдалить">-</button>
+      <button id="zfit" title="Вся карта">&#8962;</button>
+    </div>
+    <div class="card" id="card"></div>
+  </main>
+</div>
+<div class="lightbox" id="lightbox"><img alt=""><div></div></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.DATA;
+const CH = ["Маэль", "Сиэль", "Версо"];
+const VNAME = { must: "обязательно", want: "желательно", grad: "для Гамаша", opt: "не обязательно", no: "не нужен" };
+const VRANK = { must: 0, want: 1, grad: 2, opt: 3, no: 4 };
+const STORE = "e33-pictos-found";
+
+let found = new Set(JSON.parse(localStorage.getItem(STORE) || "[]"));
+let state = { ch: "", level: "", q: "", hideFound: false, sel: null };
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+function bossImg(slug) { return "img/boss/" + slug + ".webp"; }
+
+function zoneName(key) { return D.zones[key].ru; }
+
+// у точек на Континенте имя босса уже в названии метки
+function srcLabel(s) {
+  return s.label + (s.boss && !D.zones[s.zone].exact ? ": " + D.bosses[s.boss] : "");
+}
+
+// пиктос проходит фильтры персонажа и оценки
+function passes(p) {
+  const chars = state.ch ? [state.ch] : Object.keys(p.who);
+  const own = chars.filter(c => p.who[c]);
+  if (!own.length) return false;
+  if (state.level) {
+    const allowed = state.level.split(" ");
+    if (!own.some(c => allowed.includes(p.who[c].v))) return false;
+  }
+  if (state.hideFound && found.has(p.name)) return false;
+  if (state.q) {
+    const q = state.q.toLowerCase().replace(/ё/g, "е");
+    const hay = [p.name, p.en, p.effect, ...p.src.map(s => zoneName(s.zone) + " " + s.label + " " + (s.boss ? D.bosses[s.boss] : ""))]
+      .join(" ").toLowerCase().replace(/ё/g, "е");
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function whoChips(p) {
+  return CH.filter(c => p.who[c]).map(c => h("span", { class: "who v-" + p.who[c].v, title: c + ": " + VNAME[p.who[c].v] }, c));
+}
+
+function save() {
+  localStorage.setItem(STORE, JSON.stringify([...found]));
+}
+
+function toggleFound(name, on) {
+  on ? found.add(name) : found.delete(name);
+  save();
+  render();
+}
+
+function renderProgress() {
+  const total = D.pictos.length;
+  const n = D.pictos.filter(p => found.has(p.name)).length;
+  const mustLeft = D.pictos.filter(p => !found.has(p.name) && Object.values(p.who).some(w => w.v === "must")).length;
+  document.getElementById("progress").textContent =
+    `Найдено ${n} из ${total}. Обязательных еще не найдено: ${mustLeft}`;
+  document.getElementById("bar").style.width = (n / total * 100) + "%";
+}
+
+function renderList() {
+  const list = document.getElementById("list");
+  list.replaceChildren();
+  const items = D.pictos.filter(passes);
+  if (!items.length) { list.append(h("div", { class: "empty" }, "Ничего не нашлось.")); return; }
+  for (const p of items) {
+    const isFound = found.has(p.name);
+    const cb = h("input", { type: "checkbox", title: "Найден", onclick: e => e.stopPropagation(),
+      onchange: e => toggleFound(p.name, e.target.checked) });
+    cb.checked = isFound;
+    const main = p.src[0];
+    list.append(h("div", {
+      class: "item" + (isFound ? " found" : "") + (state.sel === p.name ? " sel" : ""),
+      onclick: () => selectPicto(p.name, true)
+    }, cb, h("span", { class: "nm" }, p.name), h("span", { class: "cost" }, p.cost),
+      h("div", { class: "sub" }, whoChips(p), " " + zoneName(main.zone) + (p.src.length > 1 ? ` и еще ${p.src.length - 1}` : ""))));
+  }
+}
+
+// пиктосы по зонам с учетом фильтров
+function zoneMap() {
+  const m = {};
+  for (const p of D.pictos) {
+    if (!passes(p)) continue;
+    for (const s of p.src) (m[s.zone] = m[s.zone] || []).push({ p, s });
+  }
+  return m;
+}
+
+function renderCard() {
+  const card = document.getElementById("card");
+  card.replaceChildren();
+  if (!state.sel) { card.classList.remove("open"); return; }
+  card.classList.add("open");
+  card.append(h("button", { class: "x", title: "Закрыть", onclick: () => { state.sel = null; render(); } }, "×"));
+  if (state.sel.startsWith("zone:")) renderZoneCard(card, state.sel.slice(5));
+  else renderPictoCard(card, D.pictos.find(p => p.name === state.sel));
+}
+
+function renderPictoCard(card, p) {
+  card.append(h("h2", {}, p.name), h("div", { class: "en" }, `${p.en} · ${p.cost} люмины`));
+  card.append(h("div", { class: "eff" }, p.effect));
+  card.append(h("h3", {}, "Оценка из видео"));
+  const verd = h("div", { class: "verd" });
+  for (const c of CH) {
+    if (!p.who[c]) continue;
+    verd.append(h("span", {}, c), h("span", { class: "who v-" + p.who[c].v }, VNAME[p.who[c].v]), h("span", { class: "n" }, p.who[c].note));
+  }
+  card.append(verd);
+  card.append(h("h3", {}, "Где взять"));
+  for (const s of p.src) {
+    const img = s.boss ? h("img", { src: bossImg(s.boss), alt: D.bosses[s.boss], title: D.bosses[s.boss],
+      onclick: e => { e.stopPropagation(); openLightbox(bossImg(s.boss), D.bosses[s.boss]); } }) : h("span");
+    card.append(h("div", { class: "src", title: "Показать на карте", onclick: () => flyToZone(s.zone) },
+      h("div", {}, h("div", { class: "z" }, zoneName(s.zone)), h("div", { class: "l" }, srcLabel(s))), img));
+  }
+  card.append(h("h3", {}, "Как найти"));
+  card.append(h("p", {}, p.where));
+  if (p.extra) card.append(h("p", { class: "note" }, p.extra));
+  card.append(h("p", {}, h("a", { href: p.url, target: "_blank", rel: "noopener" }, "Страница пиктоса на lastboss.ru")));
+  const cb = h("input", { type: "checkbox", onchange: e => toggleFound(p.name, e.target.checked) });
+  cb.checked = found.has(p.name);
+  card.append(h("label", { class: "chk" }, cb, "Найден"));
+}
+
+function renderZoneCard(card, key) {
+  const z = D.zones[key];
+  const entries = (zoneMap()[key] || []);
+  card.append(h("h2", {}, z.ru), h("div", { class: "en" }, key.replace(/^@/, "").replace(" (Boss)", "")));
+  if (!entries.length) card.append(h("p", { class: "l" }, "С текущими фильтрами здесь ничего нет."));
+  for (const { p, s } of entries) {
+    const isFound = found.has(p.name);
+    const cb = h("input", { type: "checkbox", title: "Найден", onchange: e => toggleFound(p.name, e.target.checked) });
+    cb.checked = isFound;
+    card.append(h("div", { class: "zp" + (isFound ? " found" : "") },
+      h("div", { class: "top" }, cb, h("span", { class: "nm", onclick: () => selectPicto(p.name, false) }, p.name),
+        h("span", { class: "cost" }, p.cost)),
+      h("div", { class: "l" }, srcLabel(s)),
+      h("div", { class: "sub" }, whoChips(p)),
+      s.boss ? h("img", { src: bossImg(s.boss), alt: D.bosses[s.boss], onclick: () => openLightbox(bossImg(s.boss), D.bosses[s.boss]) }) : null));
+  }
+}
+
+function selectPicto(name, fly) {
+  state.sel = name;
+  render();
+  if (fly) {
+    const p = D.pictos.find(x => x.name === name);
+    flyToZone(p.src[0].zone);
+  }
+}
+
+function openLightbox(src, caption) {
+  const lb = document.getElementById("lightbox");
+  lb.querySelector("img").src = src;
+  lb.querySelector("div").textContent = caption;
+  lb.classList.add("open");
+}
+document.getElementById("lightbox").onclick = e => e.currentTarget.classList.remove("open");
+
+// карта: сдвиг и масштаб
+const mapEl = document.getElementById("map");
+const world = document.getElementById("world");
+const overlay = document.getElementById("overlay");
+const view = { z: 0.2, tx: 0, ty: 0 };
+let minZ = 0.05;
+const MAXZ = 1.6;
+
+function applyView() {
+  world.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.z})`;
+  for (const el of overlay.children) {
+    el.style.left = (el._x * view.z + view.tx) + "px";
+    el.style.top = (el._y * view.z + view.ty) + "px";
+  }
+}
+
+function zoomAt(f, cx, cy) {
+  const z = Math.min(MAXZ, Math.max(minZ, view.z * f));
+  view.tx = cx - (cx - view.tx) * z / view.z;
+  view.ty = cy - (cy - view.ty) * z / view.z;
+  view.z = z;
+  applyView();
+}
+
+function fitLand() {
+  const xs = Object.values(D.zones).map(z => z.x), ys = Object.values(D.zones).map(z => z.y);
+  const pad = 250;
+  const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const r = mapEl.getBoundingClientRect();
+  view.z = Math.min(r.width / (x1 - x0), r.height / (y1 - y0));
+  view.tx = r.width / 2 - (x0 + x1) / 2 * view.z;
+  view.ty = r.height / 2 - (y0 + y1) / 2 * view.z;
+  minZ = Math.min(r.width / D.mapW, r.height / D.mapH);
+  applyView();
+}
+
+function flyToZone(key) {
+  const z = D.zones[key];
+  const r = mapEl.getBoundingClientRect();
+  const cardW = document.getElementById("card").classList.contains("open") && r.width > 900 ? 400 : 0;
+  const toZ = Math.max(view.z, 0.55);
+  const to = { z: toZ, tx: (r.width - cardW) / 2 - z.x * toZ, ty: r.height / 2 - z.y * toZ };
+  const from = { ...view }, t0 = performance.now(), dur = 450;
+  for (const el of overlay.querySelectorAll(".pin")) el.classList.toggle("hot", el._key === key);
+  (function step(t) {
+    const k = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+    view.z = from.z + (to.z - from.z) * e;
+    view.tx = from.tx + (to.tx - from.tx) * e;
+    view.ty = from.ty + (to.ty - from.ty) * e;
+    applyView();
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+const pointers = new Map();
+let pinchDist = 0;
+mapEl.addEventListener("pointerdown", e => {
+  if (e.target.closest(".card, .zoom, .legend, .pin")) return;
+  mapEl.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  mapEl.classList.add("drag");
+});
+mapEl.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const r = mapEl.getBoundingClientRect();
+    if (pinchDist) zoomAt(d / pinchDist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+    pinchDist = d;
+    return;
+  }
+  view.tx += e.clientX - prev.x;
+  view.ty += e.clientY - prev.y;
+  applyView();
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchDist = 0;
+  if (!pointers.size) mapEl.classList.remove("drag");
+}
+mapEl.addEventListener("pointerup", endPointer);
+mapEl.addEventListener("pointercancel", endPointer);
+mapEl.addEventListener("wheel", e => {
+  if (e.target.closest(".card")) return;
+  e.preventDefault();
+  const r = mapEl.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+document.getElementById("zin").onclick = () => { const r = mapEl.getBoundingClientRect(); zoomAt(1.4, r.width / 2, r.height / 2); };
+document.getElementById("zout").onclick = () => { const r = mapEl.getBoundingClientRect(); zoomAt(1 / 1.4, r.width / 2, r.height / 2); };
+document.getElementById("zfit").onclick = fitLand;
+window.addEventListener("resize", applyView);
+
+function renderOverlay() {
+  overlay.replaceChildren();
+  const zm = zoneMap();
+  const usedAll = new Set(D.pictos.flatMap(p => p.src.map(s => s.zone)));
+  if (document.getElementById("showLabels").checked) {
+    for (const [key, z] of Object.entries(D.zones)) {
+      if (z.exact || usedAll.has(key)) continue;
+      const el = h("div", { class: "lbl" }, z.ru);
+      el._x = z.x; el._y = z.y;
+      overlay.append(el);
+    }
+  }
+  for (const [key, entries] of Object.entries(zm)) {
+    const z = D.zones[key];
+    const left = new Set(entries.filter(e => !found.has(e.p.name)).map(e => e.p.name)).size;
+    const el = h("div", {
+      class: "pin" + (z.exact ? " exact" : "") + (left ? "" : " done") + (state.sel === "zone:" + key ? " hot" : ""),
+      onclick: e => { e.stopPropagation(); state.sel = "zone:" + key; render(); }
+    }, h("span", {}, left || "✓"), h("span", { class: "tip" }, z.ru));
+    el._x = z.x; el._y = z.y; el._key = key;
+    overlay.append(el);
+  }
+  applyView();
+}
+document.getElementById("showLabels").onchange = renderOverlay;
+
+function render() {
+  renderProgress();
+  renderList();
+  renderCard();
+  renderOverlay();
+}
+
+document.getElementById("tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.ch = b.dataset.ch;
+  for (const x of document.querySelectorAll("#tabs button")) x.classList.toggle("on", x === b);
+  render();
+};
+document.querySelector('#tabs button[data-ch=""]').classList.add("on");
+document.getElementById("level").onchange = e => { state.level = e.target.value; render(); };
+document.getElementById("q").oninput = e => { state.q = e.target.value.trim(); render(); };
+document.getElementById("hideFound").onchange = e => { state.hideFound = e.target.checked; render(); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { document.getElementById("lightbox").classList.remove("open"); state.sel = null; render(); }
+});
+
+render();
+fitLand();
+</script>
+</body>
+</html>
