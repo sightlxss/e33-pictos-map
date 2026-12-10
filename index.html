@@ -36,7 +36,7 @@
 
   .filters { padding: 10px 16px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
   .tabs { display: flex; gap: 4px; }
-  .tabs button { flex: 1; padding: 6px 0; background: var(--panel2); border: 1px solid var(--line);
+  .tabs button, .tabs .guide-tab { flex: 1; padding: 6px 0; background: var(--panel2); border: 1px solid var(--line);
     border-radius: 6px; cursor: pointer; }
   .tabs button.on { border-color: var(--gold); color: var(--gold); }
   .row { display: flex; gap: 8px; align-items: center; }
@@ -61,7 +61,7 @@
   .cost { color: var(--cyan); font-weight: 700; }
   .sub { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--muted); font-size: 12px; }
   .empty { padding: 20px 16px; color: var(--muted); }
-  .credits { padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+  .credits { padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   .credits a { color: var(--muted); }
 
   .who { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 11px; font-weight: 600;
@@ -138,7 +138,9 @@
   .lightbox img { max-width: 92vw; max-height: 86vh; border-radius: 8px; }
   .lightbox div { position: absolute; bottom: 4vh; color: var(--text); }
 
-  .mode button { padding: 7px 0; font-weight: 600; font-size: 13px; }
+  .mode button, .mode .guide-tab { padding: 7px 0; font-weight: 600; font-size: 13px; }
+  .mode .guide-tab { color: var(--gold); text-align: center; text-decoration: none; }
+  .mode .guide-tab:hover, .mode .guide-tab:focus-visible { border-color: var(--gold); }
   .stage { padding: 12px 16px 4px; color: var(--gold); font: 600 15px Georgia, serif; border-top: 1px solid var(--line); }
   .stage:first-child { border-top: 0; }
   .step { padding: 6px 16px 8px; border-left: 3px solid transparent; }
@@ -218,6 +220,7 @@
         <button data-mode="weapons">Оружие</button>
         <button data-mode="route">Маршрут</button>
         <button data-mode="build">Мой билд</button>
+        <a class="guide-tab" href="maelle-guide.html" aria-label="Гайд по билду Маэль">Гайд</a>
       </div>
       <div class="tabs" id="tabs">
         <button data-ch="">Все</button>
@@ -288,7 +291,7 @@
     <div class="card" id="card"></div>
   </main>
 </div>
-<div class="lightbox" id="lightbox"><img alt=""><div></div></div>
+<div class="lightbox" id="lightbox"></div>
 
 <script src="data.js"></script>
 <script src="save.js"></script>
@@ -694,8 +697,7 @@ function selectPicto(name, fly) {
 
 function openLightbox(src, caption) {
   const lb = document.getElementById("lightbox");
-  lb.querySelector("img").src = src;
-  lb.querySelector("div").textContent = caption;
+  lb.replaceChildren(h("img", { src, alt: "" }), h("div", {}, caption));
   lb.classList.add("open");
 }
 document.getElementById("lightbox").onclick = e => e.currentTarget.classList.remove("open");
